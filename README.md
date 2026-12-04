@@ -1,0 +1,41 @@
+# OLED Guard
+
+A Windows tray app (C# / WPF, .NET 8) that watches for inactivity and, once you're away,
+covers every monitor with constantly changing pixels so static UI can't burn into an OLED panel.
+
+## Download
+
+Grab `OledGuard.exe` from the [latest release](../../releases/latest). It's a single self-contained
+file, so no .NET install is needed. Put it somewhere permanent (for example
+`%LocalAppData%\Programs\OledGuard`) and run it.
+
+- On first launch it turns on **Start with Windows**; from then on it starts quietly in the tray at sign-in.
+  You can switch this off in the app.
+- Minimizing or closing the window sends it to the tray. Click the tray icon to open it again;
+  right-click → **Exit** to quit.
+
+## Build from source
+
+```powershell
+dotnet run -c Release
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
+```
+
+## Modes
+
+| Mode | What it does |
+|---|---|
+| Aurora | Large soft color fields drifting over a shifting background |
+| Spectrum | Rotating full-saturation gradient that cycles every pixel through every hue |
+| Video | Loops a clip you choose (muted), slowly drifting it so no frame stays still |
+| Blackout | Pixels off (true black, so no OLED wear) with a dim clock that drifts around |
+
+Any mouse or keyboard input dismisses the saver.
+
+## Files
+
+- `App.xaml.cs`: tray icon, idle polling (`GetLastInputInfo`), start/stop of the saver
+- `SaverWindow.cs`: the fullscreen, per-monitor saver and its four modes
+- `MainWindow.xaml`: the settings/status UI; `App.xaml` holds the styles
+- `Native.cs`: Win32 calls (idle time, fullscreen detection, window styling)
+- Settings are saved to `%AppData%\OledGuard\settings.json`

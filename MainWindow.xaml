@@ -1,0 +1,379 @@
+<Window x:Class="OledGuard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="OLED Guard" Width="1040" Height="700" ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}" Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="52" ResizeBorderThickness="0" GlassFrameThickness="0"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="52"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Ambient glows -->
+        <Ellipse Grid.RowSpan="2" Width="640" Height="640" HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-260,-320,0,0" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#2A8B5CF6" Offset="0"/>
+                    <GradientStop Color="#008B5CF6" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Grid.RowSpan="2" Width="700" Height="700" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                 Margin="0,0,-300,-380" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#1F22D3EE" Offset="0"/>
+                    <GradientStop Color="#0022D3EE" Offset="1"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Title bar -->
+        <DockPanel Grid.Row="0" Margin="22,0,8,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource TitleButton}" Content="&#xE921;" ToolTip="Minimize to tray"
+                        Click="Minimize_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
+                <Button Style="{StaticResource TitleButton}" Content="&#xE8BB;" Tag="close" ToolTip="Hide to tray"
+                        Click="Close_Click" WindowChrome.IsHitTestVisibleInChrome="True"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image x:Name="LogoImage" Width="22" Height="22"/>
+                <TextBlock Text="OLED Guard" FontFamily="{StaticResource DisplayFont}" FontSize="15"
+                           FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                <Border Background="#171B24" CornerRadius="6" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <TextBlock Text="Burn-in protection" FontSize="11" Foreground="{StaticResource SubBrush}"/>
+                </Border>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Content -->
+        <Grid Grid.Row="1" Margin="24,6,24,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="330"/>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Status card -->
+            <Border Style="{StaticResource Card}" Padding="24">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Style="{StaticResource Caption}" Text="STATUS"/>
+
+                    <Grid Grid.Row="1" Width="224" Height="224" VerticalAlignment="Center" Margin="0,10">
+                        <Ellipse x:Name="RingGlow" Margin="20" Opacity="0.5">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#338B5CF6" Offset="0"/>
+                                    <GradientStop Color="#1022D3EE" Offset="0.7"/>
+                                    <GradientStop Color="#0022D3EE" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Ellipse StrokeThickness="12" Stroke="#1A1F2A"/>
+                        <Ellipse x:Name="ProgressRing" StrokeThickness="12" Stroke="{StaticResource AccentBrush}"
+                                 StrokeDashCap="Round" StrokeDashArray="0 1000" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform Angle="-90"/>
+                            </Ellipse.RenderTransform>
+                        </Ellipse>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock x:Name="RingValue" Text="5:00" FontFamily="{StaticResource DisplayFont}"
+                                       FontSize="46" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="RingLabel" Text="until protection" FontSize="13"
+                                       Foreground="{StaticResource SubBrush}" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Grid.Row="2" Background="#151922" CornerRadius="12" Padding="14,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Width="10" Height="10" VerticalAlignment="Top" Margin="0,5,12,0">
+                                <Ellipse x:Name="StatusDotGlow" Width="10" Height="10" Fill="#4ADE80" Opacity="0.35">
+                                    <Ellipse.RenderTransform>
+                                        <ScaleTransform x:Name="PulseScale" CenterX="5" CenterY="5"/>
+                                    </Ellipse.RenderTransform>
+                                    <Ellipse.Triggers>
+                                        <EventTrigger RoutedEvent="Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever">
+                                                    <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleX"
+                                                                     From="1" To="2.2" Duration="0:0:1.6"/>
+                                                    <DoubleAnimation Storyboard.TargetName="PulseScale" Storyboard.TargetProperty="ScaleY"
+                                                                     From="1" To="2.2" Duration="0:0:1.6"/>
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                     From="0.45" To="0" Duration="0:0:1.6"/>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Ellipse.Triggers>
+                                </Ellipse>
+                                <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="#4ADE80"/>
+                            </Grid>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="StatusTitle" Text="Monitoring" FontWeight="SemiBold" FontSize="13.5"/>
+                                <TextBlock x:Name="StatusDetail" Style="{StaticResource Hint}" Margin="0,3,0,0"
+                                           Text="You're active. The countdown starts when you step away."/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <CheckBox x:Name="EnabledToggle" Grid.Row="3" Style="{StaticResource Switch}" Margin="2,18,0,0"
+                              Checked="Toggle_Changed" Unchecked="Toggle_Changed">
+                        <TextBlock Text="Protection enabled" FontWeight="SemiBold"/>
+                    </CheckBox>
+
+                    <Grid Grid.Row="4" Margin="0,18,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource AccentButton}" Click="Preview_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                           VerticalAlignment="Center" Margin="0,1,8,0"/>
+                                <TextBlock Text="Protect now"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PauseButton" Grid.Column="2" Style="{StaticResource GhostButton}"
+                                Content="Pause 1 h" Click="Pause_Click"/>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Settings column -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="16"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Timing + brightness -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="IdleValue" DockPanel.Dock="Right" Text="5 min" FontSize="20"
+                                           FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"/>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Text="ACTIVATE AFTER"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="No keyboard or mouse input" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Slider x:Name="IdleSlider" Style="{StaticResource ModernSlider}" Margin="0,14,0,0"
+                                    Minimum="0" Maximum="10" IsSnapToTickEnabled="True" TickFrequency="1"
+                                    ValueChanged="IdleSlider_ValueChanged"/>
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="60 min" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock Text="30 sec" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="BrightnessValue" DockPanel.Dock="Right" Text="70%" FontSize="20"
+                                           FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold"/>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Caption}" Text="SAVER BRIGHTNESS"/>
+                                    <TextBlock Style="{StaticResource Hint}" Text="Lower means less panel wear" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <Slider x:Name="BrightnessSlider" Style="{StaticResource ModernSlider}" Margin="0,14,0,0"
+                                    Minimum="15" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="5"
+                                    ValueChanged="BrightnessSlider_ValueChanged"/>
+                            <DockPanel Margin="0,4,0,0">
+                                <TextBlock DockPanel.Dock="Right" Text="100%" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBlock Text="15%" FontSize="11" Foreground="{StaticResource MutedBrush}"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Mode -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,18,20,18">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="PROTECTION MODE" VerticalAlignment="Center"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="What runs on screen while you're away"
+                                       HorizontalAlignment="Right" FontSize="11.5"/>
+                        </DockPanel>
+                        <UniformGrid Columns="4" Margin="-5,10,-5,0">
+                            <RadioButton x:Name="ModeAurora" Style="{StaticResource ModeTile}" Tag="Aurora" Checked="Mode_Checked">
+                                <StackPanel>
+                                    <Border Height="64" CornerRadius="9">
+                                        <Border.Background>
+                                            <RadialGradientBrush GradientOrigin="0.25,0.3" Center="0.3,0.35" RadiusX="0.9" RadiusY="1.1">
+                                                <GradientStop Color="#8B5CF6" Offset="0"/>
+                                                <GradientStop Color="#1E1B4B" Offset="0.7"/>
+                                                <GradientStop Color="#0B0D12" Offset="1"/>
+                                            </RadialGradientBrush>
+                                        </Border.Background>
+                                        <Border CornerRadius="9">
+                                            <Border.Background>
+                                                <RadialGradientBrush GradientOrigin="0.8,0.75" Center="0.8,0.75" RadiusX="0.7" RadiusY="0.9">
+                                                    <GradientStop Color="#CC22D3EE" Offset="0"/>
+                                                    <GradientStop Color="#0022D3EE" Offset="1"/>
+                                                </RadialGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Border>
+                                    <TextBlock Text="Aurora" FontWeight="SemiBold" Margin="2,10,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Flowing color fields" Margin="2,2,0,2"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="ModeSpectrum" Style="{StaticResource ModeTile}" Tag="Spectrum" Checked="Mode_Checked">
+                                <StackPanel>
+                                    <Border Height="64" CornerRadius="9">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#EF4444" Offset="0"/>
+                                                <GradientStop Color="#EAB308" Offset="0.2"/>
+                                                <GradientStop Color="#22C55E" Offset="0.4"/>
+                                                <GradientStop Color="#06B6D4" Offset="0.6"/>
+                                                <GradientStop Color="#6366F1" Offset="0.8"/>
+                                                <GradientStop Color="#D946EF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <TextBlock Text="Spectrum" FontWeight="SemiBold" Margin="2,10,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Full pixel refresh cycle" Margin="2,2,0,2"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="ModeVideo" Style="{StaticResource ModeTile}" Tag="Video" Checked="Mode_Checked">
+                                <StackPanel>
+                                    <Border Height="64" CornerRadius="9">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#1F2937" Offset="0"/>
+                                                <GradientStop Color="#0F172A" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Border Width="30" Height="30" CornerRadius="15" Background="#33FFFFFF">
+                                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                                                       Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="2,0,0,0"/>
+                                        </Border>
+                                    </Border>
+                                    <TextBlock Text="Video" FontWeight="SemiBold" Margin="2,10,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Loop your own clip" Margin="2,2,0,2"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="ModeBlackout" Style="{StaticResource ModeTile}" Tag="Blackout" Checked="Mode_Checked">
+                                <StackPanel>
+                                    <Border Height="64" CornerRadius="9" Background="Black">
+                                        <TextBlock Text="12:41" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="Light"
+                                                   Foreground="#5A6275" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="12,0,0,10"/>
+                                    </Border>
+                                    <TextBlock Text="Blackout" FontWeight="SemiBold" Margin="2,10,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Pixels off, drifting clock" Margin="2,2,0,2"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+
+                        <Grid x:Name="VideoRow" Margin="0,12,0,0" Visibility="Collapsed">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="#0E1117" BorderBrush="#20252F" BorderThickness="1" CornerRadius="10" Padding="12,9">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                                               Foreground="{StaticResource SubBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                    <TextBlock x:Name="VideoPathText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource SubBrush}" Text="No video selected"/>
+                                </StackPanel>
+                            </Border>
+                            <Button Grid.Column="1" Style="{StaticResource GhostButton}" Padding="14,8" Margin="10,0,0,0"
+                                    Content="Choose video…" Click="Browse_Click"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Behaviour -->
+                <Border Grid.Row="4" Style="{StaticResource Card}" Padding="22,18">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="36"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <TextBlock Grid.ColumnSpan="3" Style="{StaticResource Caption}" Text="BEHAVIOUR"/>
+
+                        <CheckBox x:Name="AllMonitorsToggle" Grid.Row="1" Style="{StaticResource Switch}"
+                                  VerticalAlignment="Center" Checked="Toggle_Changed" Unchecked="Toggle_Changed">
+                            <StackPanel>
+                                <TextBlock Text="Cover all monitors" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Run on every connected display" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox x:Name="FullscreenToggle" Grid.Row="1" Grid.Column="2" Style="{StaticResource Switch}"
+                                  VerticalAlignment="Center" Checked="Toggle_Changed" Unchecked="Toggle_Changed">
+                            <StackPanel>
+                                <TextBlock Text="Don't interrupt fullscreen" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Skip while a game or movie fills the screen" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </CheckBox>
+
+                        <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Divider}" Margin="0,4"/>
+
+                        <CheckBox x:Name="DisplayReqToggle" Grid.Row="3" Style="{StaticResource Switch}"
+                                  VerticalAlignment="Center" Checked="Toggle_Changed" Unchecked="Toggle_Changed">
+                            <StackPanel>
+                                <TextBlock Text="Respect video players" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Skip when an app keeps the display awake" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox x:Name="StartupToggle" Grid.Row="3" Grid.Column="2" Style="{StaticResource Switch}"
+                                  VerticalAlignment="Center" Checked="Toggle_Changed" Unchecked="Toggle_Changed">
+                            <StackPanel>
+                                <TextBlock Text="Start with Windows" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Launch quietly to the tray" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </CheckBox>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
