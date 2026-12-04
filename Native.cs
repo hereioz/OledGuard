@@ -28,6 +28,16 @@ namespace OledGuard
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr hIcon);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>Puts every monitor into power-saving (off). Any mouse/keyboard input wakes them.</summary>
+        public static void TurnMonitorsOff()
+        {
+            const uint WM_SYSCOMMAND = 0x0112;
+            const int SC_MONITORPOWER = 0xF170, MONITOR_OFF = 2;
+            PostMessage(new IntPtr(0xFFFF), WM_SYSCOMMAND, new IntPtr(SC_MONITORPOWER), new IntPtr(MONITOR_OFF));
+        }
+
         public static readonly IntPtr HWND_TOPMOST = new(-1);
         public const uint SWP_SHOWWINDOW = 0x0040;
 

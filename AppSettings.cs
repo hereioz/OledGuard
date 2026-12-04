@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace OledGuard
 {
-    public enum SaverMode { Aurora, Spectrum, Video, Blackout }
+    public enum SaverMode { Aurora, Spectrum, Video, Blackout, ScreenOff }
 
     /// <summary>User preferences, stored as JSON in %AppData%\OledGuard\settings.json.</summary>
     public sealed class AppSettings

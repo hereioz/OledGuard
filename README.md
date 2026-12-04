@@ -29,6 +29,7 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | Spectrum | Rotating full-saturation gradient that cycles every pixel through every hue |
 | Video | Loops a clip you choose (muted), slowly drifting it so no frame stays still |
 | Blackout | Pixels off (true black, so no OLED wear) with a dim clock that drifts around |
+| Screen off | Puts every monitor into power-saving (off): no wear at all, and lets the monitor run its own pixel refresh |
 
 Any mouse or keyboard input dismisses the saver.
 

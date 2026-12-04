@@ -229,7 +229,7 @@
                             <TextBlock Style="{StaticResource Hint}" Text="What runs on screen while you're away"
                                        HorizontalAlignment="Right" FontSize="11.5"/>
                         </DockPanel>
-                        <UniformGrid Columns="4" Margin="-5,10,-5,0">
+                        <UniformGrid Columns="5" Margin="-5,10,-5,0">
                             <RadioButton x:Name="ModeAurora" Style="{StaticResource ModeTile}" Tag="Aurora" Checked="Mode_Checked">
                                 <StackPanel>
                                     <Border Height="64" CornerRadius="9">
@@ -300,6 +300,17 @@
                                     </Border>
                                     <TextBlock Text="Blackout" FontWeight="SemiBold" Margin="2,10,0,0"/>
                                     <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Pixels off, drifting clock" Margin="2,2,0,2"/>
+                                </StackPanel>
+                            </RadioButton>
+
+                            <RadioButton x:Name="ModeScreenOff" Style="{StaticResource ModeTile}" Tag="ScreenOff" Checked="Mode_Checked">
+                                <StackPanel>
+                                    <Border Height="64" CornerRadius="9" Background="Black" BorderBrush="#1A1F2A" BorderThickness="1">
+                                        <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="20"
+                                                   Foreground="#4A5266" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="Screen off" FontWeight="SemiBold" Margin="2,10,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" FontSize="11.5" Text="Turns monitors off" Margin="2,2,0,2"/>
                                 </StackPanel>
                             </RadioButton>
                         </UniformGrid>

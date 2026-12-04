@@ -61,6 +61,7 @@ namespace OledGuard
                 SaverMode.Spectrum => ModeSpectrum,
                 SaverMode.Video => ModeVideo,
                 SaverMode.Blackout => ModeBlackout,
+                SaverMode.ScreenOff => ModeScreenOff,
                 _ => ModeAurora
             };
             tile.IsChecked = true;
@@ -96,7 +97,9 @@ namespace OledGuard
             switch (_app.State)
             {
                 case GuardState.Active:
-                    progress = 1; value = "On"; label = "saver running";
+                    progress = 1;
+                    value = _app.ScreenOffActive ? "Off" : "On";
+                    label = _app.ScreenOffActive ? "screens turned off" : "saver running";
                     title = "Protecting your screen"; detail = "Move the mouse or press any key to return.";
                     dot = Color.FromRgb(0x22, 0xD3, 0xEE);
                     break;

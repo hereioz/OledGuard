@@ -12,7 +12,7 @@
     <RootNamespace>OledGuard</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Product>OLED Guard</Product>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>
 

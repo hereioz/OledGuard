@@ -36,7 +36,10 @@ namespace OledGuard
         public string BlockReason { get; private set; } = "";
         public DateTime? PausedUntil { get; private set; }
         public bool IsExiting { get; private set; }
-        public bool SaverActive => _savers.Count > 0;
+        bool _screenOff;
+        DateTime _lastOffCommand;
+        public bool SaverActive => _savers.Count > 0 || _screenOff;
+        public bool ScreenOffActive => _screenOff;
 
         /// <summary>Raised ~4x per second so the UI can refresh.</summary>
         public event Action? StateChanged;
@@ -175,11 +178,17 @@ namespace OledGuard
                 State = GuardState.Active;
                 // Short grace period so the click/keypress that started a preview doesn't instantly dismiss it,
                 // then dismiss on any new input anywhere in the system.
-                if ((DateTime.Now - _saverStart).TotalMilliseconds > 1200)
+                if (_baselineSet || (DateTime.Now - _saverStart).TotalMilliseconds > 1200)
                 {
                     uint last = Native.LastInputTick();
                     if (!_baselineSet) { _baselineTick = last; _baselineSet = true; }
                     else if (last != _baselineTick) HideSaver();
+                    else if (_screenOff && (DateTime.Now - _lastOffCommand).TotalSeconds > 60)
+                    {
+                        // Some setups wake the display without user input; keep it off until someone is back.
+                        Native.TurnMonitorsOff();
+                        _lastOffCommand = DateTime.Now;
+                    }
                 }
             }
             else if (!Settings.Enabled) State = GuardState.Disabled;
@@ -201,7 +210,7 @@ namespace OledGuard
             if (_tray != null)
                 _tray.Text = State switch
                 {
-                    GuardState.Active => "OLED Guard — protecting",
+                    GuardState.Active => _screenOff ? "OLED Guard — screens off" : "OLED Guard — protecting",
                     GuardState.Disabled => "OLED Guard — off",
                     GuardState.Paused => "OLED Guard — paused",
                     GuardState.Blocked => "OLED Guard — on hold (media / fullscreen)",
@@ -215,6 +224,29 @@ namespace OledGuard
         {
             if (SaverActive) return;
 
+            _saverStart = DateTime.Now;
+            _baselineSet = false;
+
+            if (Settings.Mode == SaverMode.ScreenOff)
+            {
+                _screenOff = true;
+                // Wait a moment so the click or key that triggered "Protect now" doesn't wake the screen right back up.
+                var delay = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
+                delay.Tick += (_, _) =>
+                {
+                    delay.Stop();
+                    if (!_screenOff) return;
+                    _baselineTick = Native.LastInputTick();
+                    _baselineSet = true;
+                    Native.TurnMonitorsOff();
+                    _lastOffCommand = DateTime.Now;
+                };
+                delay.Start();
+                State = GuardState.Active;
+                StateChanged?.Invoke();
+                return;
+            }
+
             var screens = Settings.AllMonitors ? WinForms.Screen.AllScreens : new[] { WinForms.Screen.PrimaryScreen! };
             foreach (var s in screens)
             {
@@ -225,15 +257,13 @@ namespace OledGuard
                 w.Show();
             }
             (_savers.FirstOrDefault(w => w.IsPrimary) ?? _savers.FirstOrDefault())?.Activate();
-
-            _saverStart = DateTime.Now;
-            _baselineSet = false;
             State = GuardState.Active;
             StateChanged?.Invoke();
         }
 
         public void HideSaver()
         {
+            _screenOff = false;   // Windows wakes the monitors on input by itself
             var windows = _savers.ToList();
             _savers.Clear();
             foreach (var w in windows) w.Close();
