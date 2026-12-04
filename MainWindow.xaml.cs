@@ -53,7 +53,7 @@ namespace OledGuard
             EnabledToggle.IsChecked = _s.Enabled;
             AllMonitorsToggle.IsChecked = _s.AllMonitors;
             FullscreenToggle.IsChecked = _s.SkipWhenFullscreen;
-            DisplayReqToggle.IsChecked = _s.SkipWhenDisplayRequired;
+            MediaToggle.IsChecked = _s.PauseWhileMediaPlays;
             StartupToggle.IsChecked = Autostart.IsEnabled();
 
             RadioButton tile = _s.Mode switch
@@ -112,8 +112,8 @@ namespace OledGuard
                     dot = Color.FromRgb(0xF5, 0x9E, 0x0B);
                     break;
                 case GuardState.Blocked:
-                    progress = 1; value = "Hold"; label = "waiting";
-                    title = "Waiting"; detail = _app.BlockReason;
+                    progress = 0; value = "Hold"; label = "countdown on hold";
+                    title = "On hold"; detail = _app.BlockReason;
                     dot = Color.FromRgb(0xF5, 0x9E, 0x0B);
                     break;
                 default:
@@ -180,7 +180,7 @@ namespace OledGuard
             _s.Enabled = EnabledToggle.IsChecked == true;
             _s.AllMonitors = AllMonitorsToggle.IsChecked == true;
             _s.SkipWhenFullscreen = FullscreenToggle.IsChecked == true;
-            _s.SkipWhenDisplayRequired = DisplayReqToggle.IsChecked == true;
+            _s.PauseWhileMediaPlays = MediaToggle.IsChecked == true;
             _s.Save();
 
             if (sender == StartupToggle)

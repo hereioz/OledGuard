@@ -32,6 +32,8 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 
 Any mouse or keyboard input dismisses the saver.
 
+While a video or other media is playing (YouTube in a browser, Netflix, VLC, Spotify… anything that shows in the Windows volume flyout), or a fullscreen game or movie is in front, the countdown holds and starts over when it stops. Both can be switched off in the app.
+
 ## Files
 
 - `App.xaml.cs`: tray icon, idle polling (`GetLastInputInfo`), start/stop of the saver

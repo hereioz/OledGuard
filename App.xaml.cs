@@ -27,6 +27,8 @@ namespace OledGuard
         DateTime _saverStart;
         uint _baselineTick;
         bool _baselineSet;
+        readonly MediaWatcher _media = new();
+        DateTime _holdMark = DateTime.MinValue;   // last moment media/fullscreen counted as "someone is watching"
 
         public AppSettings Settings { get; private set; } = new();
         public TimeSpan Idle { get; private set; }
@@ -75,6 +77,7 @@ namespace OledGuard
             Settings = AppSettings.Load();
             SetupAutostart();
             CreateTray();
+            _media.Start();
 
             _timer.Tick += (_, _) => Tick();
             _timer.Start();
@@ -151,8 +154,21 @@ namespace OledGuard
 
         void Tick()
         {
-            Idle = Native.IdleTime();
             if (PausedUntil is DateTime until && until <= DateTime.Now) PausedUntil = null;
+
+            // Watching a video or playing fullscreen counts as activity: the countdown holds while it lasts
+            // and starts over from the full timeout once it stops.
+            string? hold = null;
+            if (!SaverActive)
+            {
+                if (Settings.PauseWhileMediaPlays && _media.IsPlaying())
+                    hold = "Media is playing. The countdown starts over when it stops.";
+                else if (Settings.SkipWhenFullscreen && Native.IsForegroundFullscreen())
+                    hold = "A fullscreen app is in front. The countdown starts over when it closes.";
+                if (hold != null) _holdMark = DateTime.Now;
+            }
+            TimeSpan inputIdle = Native.IdleTime(), sinceHold = DateTime.Now - _holdMark;
+            Idle = inputIdle < sinceHold ? inputIdle : sinceHold;
 
             if (SaverActive)
             {
@@ -170,20 +186,15 @@ namespace OledGuard
             else if (IsPaused) State = GuardState.Paused;
             else
             {
-                State = GuardState.Monitoring;
-                if (Idle.TotalMinutes >= Settings.IdleMinutes)
+                if (hold != null)
                 {
-                    if (Settings.SkipWhenFullscreen && Native.IsForegroundFullscreen())
-                    {
-                        State = GuardState.Blocked;
-                        BlockReason = "A fullscreen app is in front. Protection starts once it closes.";
-                    }
-                    else if (Settings.SkipWhenDisplayRequired && Native.IsDisplayRequiredByApp())
-                    {
-                        State = GuardState.Blocked;
-                        BlockReason = "An app is keeping the display awake (video playback?).";
-                    }
-                    else ShowSaver();
+                    State = GuardState.Blocked;
+                    BlockReason = hold;
+                }
+                else
+                {
+                    State = GuardState.Monitoring;
+                    if (Idle.TotalMinutes >= Settings.IdleMinutes) ShowSaver();
                 }
             }
 
@@ -193,6 +204,7 @@ namespace OledGuard
                     GuardState.Active => "OLED Guard — protecting",
                     GuardState.Disabled => "OLED Guard — off",
                     GuardState.Paused => "OLED Guard — paused",
+                    GuardState.Blocked => "OLED Guard — on hold (media / fullscreen)",
                     _ => "OLED Guard — monitoring"
                 };
 

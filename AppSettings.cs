@@ -18,7 +18,7 @@ namespace OledGuard
         public double Brightness { get; set; } = 0.7;
         public bool AllMonitors { get; set; } = true;
         public bool SkipWhenFullscreen { get; set; } = true;
-        public bool SkipWhenDisplayRequired { get; set; }
+        public bool PauseWhileMediaPlays { get; set; } = true;
         public bool FirstRunDone { get; set; }
         public bool TrayNoticeShown { get; set; }
 

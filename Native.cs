@@ -26,7 +26,6 @@ namespace OledGuard
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hWnd, StringBuilder sb, int max);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr hIcon);
-        [DllImport("powrprof.dll")] static extern uint CallNtPowerInformation(int level, IntPtr inBuf, uint inLen, out uint outBuf, uint outLen);
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 
         public static readonly IntPtr HWND_TOPMOST = new(-1);
@@ -63,18 +62,6 @@ namespace OledGuard
 
             return r.Left <= mi.rcMonitor.Left && r.Top <= mi.rcMonitor.Top
                 && r.Right >= mi.rcMonitor.Right && r.Bottom >= mi.rcMonitor.Bottom;
-        }
-
-        /// <summary>True when some app asked Windows to keep the display on (ES_DISPLAY_REQUIRED), e.g. a video player.</summary>
-        public static bool IsDisplayRequiredByApp()
-        {
-            try
-            {
-                const int SystemExecutionState = 16;
-                return CallNtPowerInformation(SystemExecutionState, IntPtr.Zero, 0, out uint state, 4) == 0
-                       && (state & 0x2) != 0;
-            }
-            catch { return false; }
         }
 
         /// <summary>Windows 11: rounded corners, dark frame, subtle border.</summary>

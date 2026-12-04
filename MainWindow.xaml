@@ -357,11 +357,11 @@
 
                         <Border Grid.Row="2" Grid.ColumnSpan="3" Style="{StaticResource Divider}" Margin="0,4"/>
 
-                        <CheckBox x:Name="DisplayReqToggle" Grid.Row="3" Style="{StaticResource Switch}"
+                        <CheckBox x:Name="MediaToggle" Grid.Row="3" Style="{StaticResource Switch}"
                                   VerticalAlignment="Center" Checked="Toggle_Changed" Unchecked="Toggle_Changed">
                             <StackPanel>
-                                <TextBlock Text="Respect video players" FontWeight="SemiBold"/>
-                                <TextBlock Style="{StaticResource Hint}" Text="Skip when an app keeps the display awake" Margin="0,2,0,0"/>
+                                <TextBlock Text="Pause while media plays" FontWeight="SemiBold"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Videos in any app or browser hold the countdown" Margin="0,2,0,0"/>
                             </StackPanel>
                         </CheckBox>
                         <CheckBox x:Name="StartupToggle" Grid.Row="3" Grid.Column="2" Style="{StaticResource Switch}"
