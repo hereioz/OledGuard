@@ -31,15 +31,30 @@ namespace OledGuard
             Converters = { new JsonStringEnumConverter() }
         };
 
+        /// <summary>
+        /// Reads each setting on its own, so one value this version doesn't understand
+        /// (for example a mode added in a newer version) only resets that one setting, not all of them.
+        /// </summary>
         public static AppSettings Load()
         {
+            var settings = new AppSettings();
+            if (!File.Exists(FilePath)) return settings;
             try
             {
-                if (File.Exists(FilePath))
-                    return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath), Options) ?? new AppSettings();
+                using var doc = JsonDocument.Parse(File.ReadAllText(FilePath));
+                foreach (var prop in typeof(AppSettings).GetProperties())
+                {
+                    if (!prop.CanWrite || !doc.RootElement.TryGetProperty(prop.Name, out JsonElement value)) continue;
+                    try { prop.SetValue(settings, value.Deserialize(prop.PropertyType, Options)); }
+                    catch { /* unknown value: keep this one setting's default */ }
+                }
             }
-            catch { /* corrupt file: fall back to defaults */ }
-            return new AppSettings();
+            catch
+            {
+                // Unreadable file: keep a copy so the next save doesn't silently destroy it.
+                try { File.Copy(FilePath, Path.Combine(Dir, "settings.unreadable.json"), true); } catch { }
+            }
+            return settings;
         }
 
         public void Save()

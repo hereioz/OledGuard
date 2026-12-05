@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -58,6 +59,12 @@ namespace OledGuard
             }
 
             _mutex = new Mutex(true, MutexName, out bool isFirst);
+            if (!isFirst && CloseOlderInstances())
+            {
+                // An outdated copy was running (e.g. an old build); we take over from it.
+                try { isFirst = _mutex.WaitOne(TimeSpan.FromSeconds(5)); }
+                catch (AbandonedMutexException) { isFirst = true; }
+            }
             if (!isFirst)
             {
                 // Already running: ask the existing instance to show its window.
@@ -116,6 +123,37 @@ namespace OledGuard
             _tray.ShowBalloonTip(4000, "OLED Guard is still running",
                 "It keeps protecting your screen from the tray. Click the icon to open it, or right-click to exit.",
                 WinForms.ToolTipIcon.Info);
+        }
+
+        /// <summary>Closes any running OLED Guard that is an older version than this one. Returns true if it closed any.</summary>
+        static bool CloseOlderInstances()
+        {
+            Version mine = ExeVersion(Environment.ProcessPath);
+            bool closed = false;
+            foreach (var p in Process.GetProcessesByName("OledGuard"))
+            {
+                try
+                {
+                    if (p.Id == Environment.ProcessId) continue;
+                    if (ExeVersion(p.MainModule?.FileName) >= mine) continue;
+                    p.Kill();
+                    p.WaitForExit(3000);
+                    closed = true;
+                }
+                catch { /* not ours to touch, or already gone */ }
+                finally { p.Dispose(); }
+            }
+            return closed;
+        }
+
+        static Version ExeVersion(string? path)
+        {
+            try
+            {
+                var info = FileVersionInfo.GetVersionInfo(path!);
+                return new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
+            }
+            catch { return new Version(0, 0); }
         }
 
         void CreateTray()
