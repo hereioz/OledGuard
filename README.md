@@ -9,6 +9,7 @@ Grab `OledGuard.exe` from the [latest release](../../releases/latest). It's a si
 file, so no .NET install is needed. Put it somewhere permanent (for example
 `%LocalAppData%\Programs\OledGuard`) and run it.
 
+- It adds itself to the Start menu, so you can find it in Windows search.
 - On first launch it turns on **Start with Windows**; from then on it starts quietly in the tray at sign-in.
   You can switch this off in the app.
 - Minimizing or closing the window sends it to the tray. Click the tray icon to open it again;

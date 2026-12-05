@@ -106,12 +106,14 @@ namespace OledGuard
                     Settings.FirstRunDone = true;
                     Settings.Save();
                 }
-                else if (Autostart.IsEnabled())
+                else if (Autostart.IsEnabled() && !File.Exists(Autostart.RegisteredExe()))
                 {
-                    Autostart.Set(true); // refresh in case the exe was moved
+                    Autostart.Set(true); // the registered exe was moved or deleted: point at this one
                 }
             }
             catch { /* registry unavailable: the toggle in the UI will report errors */ }
+
+            try { StartMenu.Ensure(); } catch { /* shortcut is a convenience only */ }
         }
 
         /// <summary>Called when the main window hides itself; explains the tray once.</summary>

@@ -86,5 +86,44 @@ namespace OledGuard
             if (enabled) key.SetValue(ValueName, $"\"{Environment.ProcessPath}\" --tray");
             else key.DeleteValue(ValueName, false);
         }
+
+        /// <summary>The exe the startup entry points at, or null.</summary>
+        public static string? RegisteredExe()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue(ValueName) is string cmd ? cmd.Split('"', StringSplitOptions.RemoveEmptyEntries)[0].Trim() : null;
+        }
+    }
+
+    /// <summary>Start menu entry, so the app shows up in Windows search.</summary>
+    public static class StartMenu
+    {
+        static string LinkPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.Programs), "OLED Guard.lnk");
+
+        /// <summary>Creates the shortcut, or repoints it if the exe it pointed at no longer exists.</summary>
+        public static void Ensure()
+        {
+            string exe = Environment.ProcessPath!;
+            Type? shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType == null) return;
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            try
+            {
+                if (File.Exists(LinkPath))
+                {
+                    dynamic existing = shell.CreateShortcut(LinkPath);
+                    string target = existing.TargetPath;
+                    if (File.Exists(target)) return;   // a working shortcut: leave it alone
+                }
+                dynamic link = shell.CreateShortcut(LinkPath);
+                link.TargetPath = exe;
+                link.WorkingDirectory = Path.GetDirectoryName(exe);
+                link.IconLocation = exe + ",0";
+                link.Description = "Protects OLED screens from burn-in while you're away";
+                link.Save();
+            }
+            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+        }
     }
 }
