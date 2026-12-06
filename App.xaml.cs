@@ -106,9 +106,13 @@ namespace OledGuard
                     Settings.FirstRunDone = true;
                     Settings.Save();
                 }
-                else if (Autostart.IsEnabled() && !File.Exists(Autostart.RegisteredExe()))
+                else if (Autostart.IsEnabled())
                 {
-                    Autostart.Set(true); // the registered exe was moved or deleted: point at this one
+                    // Point "Start with Windows" at this exe if the registered one is gone or is an older OLED Guard
+                    // (an outdated copy must not keep starting at sign-in in place of this one).
+                    string? registered = Autostart.RegisteredExe();
+                    if (!File.Exists(registered) || ExeVersion(registered) < ExeVersion(Environment.ProcessPath))
+                        Autostart.Set(true);
                 }
             }
             catch { /* registry unavailable: the toggle in the UI will report errors */ }
