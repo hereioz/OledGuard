@@ -67,8 +67,9 @@ namespace OledGuard
             }
             if (!isFirst)
             {
-                // Already running: ask the existing instance to show its window.
-                try { using var ev = EventWaitHandle.OpenExisting(ShowEventName); ev.Set(); } catch { }
+                // Already running: ask the existing instance to show its window (not for a quiet sign-in start).
+                if (!e.Args.Contains("--tray"))
+                    try { using var ev = EventWaitHandle.OpenExisting(ShowEventName); ev.Set(); } catch { }
                 Shutdown();
                 return;
             }
@@ -110,8 +111,10 @@ namespace OledGuard
                 {
                     // Point "Start with Windows" at this exe if the registered one is gone or is an older OLED Guard
                     // (an outdated copy must not keep starting at sign-in in place of this one).
+                    // Older versions used the Run key, which Windows can skip at sign-in: move it to the task.
                     string? registered = Autostart.RegisteredExe();
-                    if (!File.Exists(registered) || ExeVersion(registered) < ExeVersion(Environment.ProcessPath))
+                    if (Autostart.UsesRunKey() || !File.Exists(registered) ||
+                        ExeVersion(registered) < ExeVersion(Environment.ProcessPath))
                         Autostart.Set(true);
                 }
             }

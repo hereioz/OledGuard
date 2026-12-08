@@ -11,6 +11,8 @@ file, so no .NET install is needed. Put it somewhere permanent (for example
 
 - It adds itself to the Start menu, so you can find it in Windows search.
 - On first launch it turns on **Start with Windows**; from then on it starts quietly in the tray at sign-in.
+  This uses a Task Scheduler task named "OLED Guard" (no admin needed), which Windows runs even when other
+  startup apps are slow.
   You can switch this off in the app.
 - Minimizing or closing the window sends it to the tray. Click the tray icon to open it again;
   right-click → **Exit** to quit.

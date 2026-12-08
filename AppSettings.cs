@@ -1,6 +1,12 @@
 using System;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Security;
+using System.Security.Principal;
+using System.Text;
 using System.Text.Json;
+using System.Xml.Linq;
 using System.Text.Json.Serialization;
 using Microsoft.Win32;
 
@@ -68,13 +74,21 @@ namespace OledGuard
         }
     }
 
-    /// <summary>"Start with Windows" via the per-user Run key.</summary>
+    /// <summary>
+    /// "Start with Windows" via a per-user Task Scheduler task that runs at sign-in.
+    /// Older versions used the Run key, but Windows stops working through that list when other
+    /// startup apps are slow, so entries near the end can be skipped.
+    /// </summary>
     public static class Autostart
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string ValueName = "OledGuard";
+        const string TaskName = "OLED Guard";
 
-        public static bool IsEnabled()
+        public static bool IsEnabled() => RegisteredExe() != null;
+
+        /// <summary>True if startup still uses the old Run key entry.</summary>
+        public static bool UsesRunKey()
         {
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             return key?.GetValue(ValueName) is string;
@@ -82,16 +96,77 @@ namespace OledGuard
 
         public static void Set(bool enabled)
         {
-            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
-            if (enabled) key.SetValue(ValueName, $"\"{Environment.ProcessPath}\" --tray");
-            else key.DeleteValue(ValueName, false);
+            using (var key = Registry.CurrentUser.CreateSubKey(RunKey)) key.DeleteValue(ValueName, false);
+
+            if (!enabled)
+            {
+                Schtasks($"/Delete /TN \"{TaskName}\" /F", throwOnError: false);
+                return;
+            }
+
+            string file = Path.Combine(Path.GetTempPath(), $"OledGuard-task-{Environment.ProcessId}.xml");
+            File.WriteAllText(file, TaskXml(Environment.ProcessPath!), Encoding.Unicode);
+            try { Schtasks($"/Create /TN \"{TaskName}\" /XML \"{file}\" /F", throwOnError: true); }
+            finally { try { File.Delete(file); } catch { } }
         }
 
         /// <summary>The exe the startup entry points at, or null.</summary>
         public static string? RegisteredExe()
         {
+            string? xml = Schtasks($"/Query /TN \"{TaskName}\" /XML", throwOnError: false);
+            if (xml != null)
+            {
+                try
+                {
+                    string? cmd = XDocument.Parse(xml).Descendants().FirstOrDefault(e => e.Name.LocalName == "Command")?.Value;
+                    if (!string.IsNullOrWhiteSpace(cmd)) return cmd.Trim().Trim('"');
+                }
+                catch { /* unreadable task: fall through */ }
+            }
+
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-            return key?.GetValue(ValueName) is string cmd ? cmd.Split('"', StringSplitOptions.RemoveEmptyEntries)[0].Trim() : null;
+            return key?.GetValue(ValueName) is string run ? run.Split('"', StringSplitOptions.RemoveEmptyEntries)[0].Trim() : null;
+        }
+
+        static string TaskXml(string exe)
+        {
+            string user = SecurityElement.Escape(WindowsIdentity.GetCurrent().Name);
+            string cmd = SecurityElement.Escape(exe);
+            string dir = SecurityElement.Escape(Path.GetDirectoryName(exe) ?? "");
+            return $"""
+                <?xml version="1.0" encoding="UTF-16"?>
+                <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+                  <RegistrationInfo><Description>Starts OLED Guard in the tray when you sign in.</Description></RegistrationInfo>
+                  <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{user}</UserId></LogonTrigger></Triggers>
+                  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+                  <Settings>
+                    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+                    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+                    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+                    <AllowHardTerminate>false</AllowHardTerminate>
+                    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                    <Priority>5</Priority>
+                    <Enabled>true</Enabled>
+                  </Settings>
+                  <Actions Context="Author"><Exec><Command>"{cmd}"</Command><Arguments>--tray</Arguments><WorkingDirectory>{dir}</WorkingDirectory></Exec></Actions>
+                </Task>
+                """;
+        }
+
+        static string? Schtasks(string args, bool throwOnError)
+        {
+            var psi = new ProcessStartInfo("schtasks.exe", args)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            using var p = Process.Start(psi)!;
+            string output = p.StandardOutput.ReadToEnd();
+            string error = p.StandardError.ReadToEnd();
+            p.WaitForExit();
+            if (p.ExitCode == 0) return output;
+            if (throwOnError) throw new InvalidOperationException(error.Trim());
+            return null;
         }
     }
 
