@@ -1,28 +1,19 @@
 # OLED Guard
 
-A Windows tray app (C# / WPF, .NET 8) that watches for inactivity and, once you're away,
-covers every monitor with constantly changing pixels so static UI can't burn into an OLED panel.
+A Windows tray app, written in Rust, that watches for inactivity and protects your OLED screens from burn-in
+while you're away. One 5 MB exe, nothing else to install.
 
 ## Download
 
-Grab `OledGuard.exe` from the [latest release](../../releases/latest). It's a single self-contained
-file, so no .NET install is needed. Put it somewhere permanent (for example
+Grab `OledGuard.exe` from the [latest release](../../releases/latest), put it somewhere permanent (for example
 `%LocalAppData%\Programs\OledGuard`) and run it.
 
 - It adds itself to the Start menu, so you can find it in Windows search.
-- On first launch it turns on **Start with Windows**; from then on it starts quietly in the tray at sign-in.
-  This uses a Task Scheduler task named "OLED Guard" (no admin needed), which Windows runs even when other
-  startup apps are slow.
-  You can switch this off in the app.
-- Minimizing or closing the window sends it to the tray. Click the tray icon to open it again;
-  right-click → **Exit** to quit.
-
-## Build from source
-
-```powershell
-dotnet run -c Release
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
-```
+- On first launch it turns on **Start with Windows**, using a Task Scheduler task named "OLED Guard" (no admin
+  needed). You can switch this off in the app.
+- Closing the window leaves it running in the tray. Click the tray icon to open it again; right-click, then
+  **Exit**, to quit.
+- Settings from version 1.x are kept.
 
 ## Modes
 
@@ -32,16 +23,32 @@ dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=
 | Spectrum | Rotating full-saturation gradient that cycles every pixel through every hue |
 | Video | Loops a clip you choose (muted), slowly drifting it so no frame stays still |
 | Blackout | Pixels off (true black, so no OLED wear) with a dim clock that drifts around |
-| Screen off | Puts every monitor into power-saving (off): no wear at all, and lets the monitor run its own pixel refresh |
+| Screen off | Covers every monitor in black, then powers them all off |
 
-Any mouse or keyboard input dismisses the saver.
+Every mode starts from plain black windows over the monitors. If a monitor refuses to power off, or drawing
+fails, the pixels are still off.
 
-While a video or other media is playing (YouTube in a browser, Netflix, VLC, Spotify… anything that shows in the Windows volume flyout), or a fullscreen game or movie is in front, the countdown holds and starts over when it stops. Both can be switched off in the app.
+A key, a click, a game controller or real mouse movement brings the screen back. Tiny twitches from a mouse
+sensor or a bumped desk don't.
+
+While media is playing (anything that shows in the Windows volume flyout) or a fullscreen app is in front, the
+countdown can hold and start over afterwards. Both are switches in the app.
+
+## Build from source
+
+```powershell
+cargo build --release
+cargo test
+```
+
+The exe ends up in `target\release\OledGuard.exe`. To try a build next to an installed copy, set
+`OLEDGUARD_HOME` to a folder for its settings; `OLEDGUARD_RECT=x,y,w,h` makes it cover only that area.
 
 ## Files
 
-- `App.xaml.cs`: tray icon, idle polling (`GetLastInputInfo`), start/stop of the saver
-- `SaverWindow.cs`: the fullscreen, per-monitor saver and its four modes
-- `MainWindow.xaml`: the settings/status UI; `App.xaml` holds the styles
-- `Native.cs`: Win32 calls (idle time, fullscreen detection, window styling)
-- Settings are saved to `%AppData%\OledGuard\settings.json`
+- `src/core.rs`: the background app: tray icon, countdown, starting and ending protection
+- `src/input.rs`: idle time, controllers, and deciding what counts as someone being back
+- `src/saver.rs`: the black windows over the monitors; `src/render.rs` and `src/shader.hlsl` draw on them
+- `src/ui.rs`: the settings window, a separate process that only runs while it's open
+- `src/media.rs`, `src/startup.rs`, `src/ipc.rs`, `src/settings.rs`: media detection, Start with Windows, messages between the two processes, preferences
+- Settings are in `%AppData%\OledGuard\settings.json`, with a log of what the app did in `oledguard.log` next to it

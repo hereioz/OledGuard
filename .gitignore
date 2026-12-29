@@ -1,5 +1,6 @@
+target/
+*.user
+.vs/
 bin/
 obj/
 publish/
-*.user
-.vs/
