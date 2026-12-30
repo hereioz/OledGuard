@@ -299,11 +299,13 @@ impl App {
         card(p, 370.0, 64.0, 684.0, 196.0);
         caption(p, 391.0, 92.0, "ACTIVATE AFTER");
         let m = self.settings.idle_minutes;
-        // Windows' own display timeout can get there first; without this it looks like the setting is ignored.
-        let sooner = self.windows_timeout.filter(|t| (*t as f64) < m * 60.0);
-        let (hint, color) = match sooner {
-            Some(t) => (format!("Windows' own timeout: {}", minutes(t as f64 / 60.0)), AMBER),
-            None => ("No keyboard or mouse input".into(), SUB),
+        // Windows has its own display timeout. Always shown, and highlighted when it doesn't leave OLED Guard first.
+        let (hint, color) = match self.windows_timeout {
+            Some(t) => {
+                let color = if t as f64 <= m * 60.0 { AMBER } else { SUB };
+                (format!("Windows' own timeout: {}", minutes(t as f64 / 60.0)), color)
+            }
+            None => ("Windows' own timeout: never".into(), SUB),
         };
         text(p, 391.0, 112.0, Align2::LEFT_CENTER, &hint, body(12.0), color);
         text(p, 663.0, 99.0, Align2::RIGHT_CENTER, &minutes(m), semi(20.0), TEXT);

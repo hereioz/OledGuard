@@ -1,6 +1,6 @@
 [package]
 name = "oled-guard"
-version = "2.0.1"
+version = "2.0.2"
 edition = "2024"
 description = "Protects OLED screens from burn-in while you're away"
 
