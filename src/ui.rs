@@ -78,6 +78,7 @@ struct App {
     asked: Instant,
     core_started: Option<Instant>,
     windows_timeout: Option<u32>,
+    timeout_read: Instant,
     tiles: [TextureHandle; 5],
     logo: TextureHandle,
     styled: bool,
@@ -107,6 +108,7 @@ impl App {
             asked: Instant::now() - Duration::from_secs(1),
             core_started: Some(Instant::now()),
             windows_timeout: windows_display_timeout(),
+            timeout_read: Instant::now(),
             tiles: std::array::from_fn(|n| load(MODES[n].1, tile_picture(MODES[n].0))),
             logo: load("logo", logo),
             styled: false,
@@ -155,6 +157,11 @@ impl eframe::App for App {
             style_window();
         }
         self.ask_core();
+        // It can be changed in Windows' settings while this window is open.
+        if self.timeout_read.elapsed() > Duration::from_secs(1) {
+            self.timeout_read = Instant::now();
+            self.windows_timeout = windows_display_timeout();
+        }
         ui.ctx().request_repaint_after(Duration::from_millis(250));
 
         let p = ui.painter().clone();
