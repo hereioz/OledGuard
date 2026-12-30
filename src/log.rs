@@ -11,11 +11,12 @@ pub fn write(text: &str) {
     let _ = fs::create_dir_all(crate::settings::dir());
     if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(path) {
         let t = unsafe { GetLocalTime() };
-        let _ = writeln!(
-            f,
-            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} {text}",
+        // Written in one go, so lines from different threads don't mix.
+        let line = format!(
+            "{:04}-{:02}-{:02} {:02}:{:02}:{:02} {text}\n",
             t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond
         );
+        let _ = f.write_all(line.as_bytes());
     }
 }
 

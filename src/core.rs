@@ -1,7 +1,8 @@
 //! The background app: tray icon, countdown, and switching protection on and off.
 
 use crate::{
-    input::{self, Controllers, Wake},
+    gamepad,
+    input::{self, Controllers, Presence, Wake},
     ipc::{self, Command, MSG_COMMAND, MSG_QUERY, MSG_TRAY, Query, State},
     log, media,
     saver::Saver,
@@ -74,7 +75,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRES
             _ => {}
         },
         WM_INPUT => {
-            if let Some((x, y, b)) = input::read_raw_mouse(lp.0) {
+            if let Some((x, y, b)) = input::read_raw(lp.0) {
                 push(Event::Mouse(x, y, b));
             }
             return unsafe { DefWindowProcW(hwnd, msg, wp, lp) };
@@ -136,6 +137,7 @@ struct Core {
     hwnd: HWND,
     settings: Settings,
     controllers: Controllers,
+    presence: Presence,
     /// Last moment something other than keyboard and mouse counted as someone being there.
     busy_mark: Option<Instant>,
     paused_until: Option<Instant>,
@@ -192,10 +194,12 @@ pub fn run() {
         }
 
         media::watch();
+        gamepad::watch();
         let mut core = Core {
             hwnd,
             settings: Settings::load(),
             controllers: Controllers::new(),
+            presence: Presence::new(hwnd),
             busy_mark: None,
             paused_until: None,
             active: None,
@@ -304,6 +308,7 @@ impl Core {
             }
             Event::DisplaysChanged => self.displays_changed = Some(Instant::now()),
             Event::Mouse(x, y, b) => {
+                self.presence.mouse(x, y, b);
                 if let Some(a) = &mut self.active {
                     a.wake.mouse(x, y, b);
                 }
@@ -319,7 +324,7 @@ impl Core {
         }
 
         if let Some(a) = &mut self.active {
-            if let Some(why) = a.wake.check(&mut self.controllers) {
+            if let Some(why) = a.wake.check(&mut self.controllers, self.presence.deaf()) {
                 self.stop(why);
             } else {
                 // Monitors can drop off and come back when they power down: cover whatever is there now.
@@ -346,7 +351,7 @@ impl Core {
                 self.busy_mark = Some(now);
             }
         }
-        let idle = self.busy_mark.map_or(Duration::MAX, |t| now - t).min(input::idle());
+        let idle = self.busy_mark.map_or(Duration::MAX, |t| now - t).min(self.presence.idle());
 
         let state = if self.active.is_some() {
             State::Active
@@ -379,7 +384,7 @@ impl Core {
         let power_off = (s.mode == Mode::ScreenOff && s.all_monitors)
             .then(|| PowerOff { next: now + Duration::from_millis(900), tries: 0 });
         self.active =
-            Some(Active { saver: Saver::new(s), wake: Wake::new(self.hwnd, Duration::from_millis(1000)), power_off });
+            Some(Active { saver: Saver::new(s), wake: Wake::new(Duration::from_millis(1000)), power_off });
         STATE.store(State::Active as u32, Relaxed);
     }
 

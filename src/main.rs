@@ -3,6 +3,7 @@
 //! that runs as a separate process only while it's open.
 
 mod core;
+mod gamepad;
 mod input;
 mod ipc;
 mod log;
